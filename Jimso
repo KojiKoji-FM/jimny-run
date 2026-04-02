@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ジムニー走</title>
+<style>
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #222;
+  color: white;
+  text-align: center;
+}
+canvas {
+  background: #333;
+  display: block;
+}
+#score {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  font-size: 20px;
+}
+#gameover {
+  position: absolute;
+  top: 40%;
+  width: 100%;
+  font-size: 30px;
+  display: none;
+}
+</style>
+</head>
+
+<body>
+
+<div id="score">0</div>
+<div id="gameover">GAME OVER<br>タップで再開</div>
+
+<canvas id="game"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let player = {
+  x: 80,
+  y: canvas.height - 100,
+  width: 50,
+  height: 30,
+  vy: 0,
+  grounded: true
+};
+
+let gravity = 0.8;
+let obstacles = [];
+let speed = 6;
+let score = 0;
+let gameOver = false;
+
+// ジャンプ
+function jump() {
+  if (player.grounded && !gameOver) {
+    player.vy = -15;
+    player.grounded = false;
+  } else if (gameOver) {
+    reset();
+  }
+}
+
+// タップ＆クリック対応
+window.addEventListener("touchstart", jump);
+window.addEventListener("mousedown", jump);
+
+// 障害物生成
+function spawnObstacle() {
+  obstacles.push({
+    x: canvas.width,
+    y: canvas.height - 70,
+    width: 30,
+    height: 50
+  });
+}
+
+// リセット
+function reset() {
+  obstacles = [];
+  score = 0;
+  speed = 6;
+  gameOver = false;
+  document.getElementById("gameover").style.display = "none";
+}
+
+// 当たり判定
+function collide(a, b) {
+  return a.x < b.x + b.width &&
+         a.x + a.width > b.x &&
+         a.y < b.y + b.height &&
+         a.y + a.height > b.y;
+}
+
+// ループ
+function update() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (!gameOver) {
+    player.vy += gravity;
+    player.y += player.vy;
+
+    if (player.y > canvas.height - 100) {
+      player.y = canvas.height - 100;
+      player.vy = 0;
+      player.grounded = true;
+    }
+
+    // 障害物
+    if (Math.random() < 0.02) spawnObstacle();
+
+    obstacles.forEach((obs, i) => {
+      obs.x -= speed;
+
+      // 当たり判定
+      if (collide(player, obs)) {
+        gameOver = true;
+        document.getElementById("gameover").style.display = "block";
+      }
+
+      // 画面外削除
+      if (obs.x < -50) obstacles.splice(i, 1);
+    });
+
+    // スコア
+    score++;
+    speed += 0.002;
+  }
+
+  // プレイヤー（ジムニー風）
+  ctx.fillStyle = "lime";
+  ctx.fillRect(player.x, player.y, player.width, player.height);
+
+  // 障害物
+  ctx.fillStyle = "red";
+  obstacles.forEach(obs => {
+    ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+  });
+
+  document.getElementById("score").innerText = score;
+
+  requestAnimationFrame(update);
+}
+
+update();
+</script>
+
+</body>
+</html>
